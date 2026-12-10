@@ -3,193 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Geometría de la Progresión Ómnibus</title>
-    
+    <title>Simulador de Conducción Cromática y Divisiones Simétricas</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { darkMode: 'class' }
+        tailwind.config = { darkMode: 'class' };
     </script>
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    
-    <!-- SOLUCIÓN AL ERROR DE EXPORTACIÓN: Cargamos la librería MIDI como un módulo nativo ES6 -->
+
+    <!-- Motor MIDI cargado como módulo ES6 desde CDN -->
     <script type="module">
         import { Track, Writer, NoteEvent } from 'https://cdn.jsdelivr.net/npm/midi-writer-js@2.1.4/+esm';
         window.MidiWriter = { Track, Writer, NoteEvent };
     </script>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <style>
-        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-        #descripcionTeorica { transition: opacity 0.3s ease-in-out; }
-        .legend-item { transition: all 0.2s ease; }
-        .legend-disabled { opacity: 0.3; filter: grayscale(100%); }
-        
-        @keyframes pulse-play {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-            70% { transform: scale(1.02); box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
-            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
-        }
-        .playing-btn { animation: pulse-play 1s infinite; background-color: #ef4444 !important; }
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-        #piano-container {
-            position: relative;
-            width: 100%;
-            height: 80px;
-            display: flex;
-            background: #1e293b;
-            padding: 4px;
-            border-radius: 8px;
-            box-sizing: border-box;
-            user-select: none;
-            box-shadow: inset 0 4px 6px rgba(0,0,0,0.5);
-            overflow: hidden;
-        }
-        
-        .white-key {
-            flex: 1;
-            background: white;
-            border: 1px solid #cbd5e1;
-            border-radius: 0 0 4px 4px;
-            position: relative;
-            z-index: 1;
-            cursor: pointer;
-            box-sizing: border-box;
-            transition: background-color 0.1s;
-        }
-        .white-key:active { background: #e2e8f0; transform: translateY(1px); }
-
-        .key-black-wrapper {
-            position: absolute;
-            top: 4px;
-            left: 4px;
-            right: 4px;
-            height: calc(100% - 8px);
-            pointer-events: none;
-            display: flex;
-            z-index: 2;
-        }
-
-        .key-spacer { flex: 1; position: relative; }
-
-        .black-key {
-            position: absolute;
-            background: #0f172a;
-            width: 60%;
-            height: 60%;
-            left: 70%;
-            border-radius: 0 0 3px 3px;
-            cursor: pointer;
-            pointer-events: auto;
-            box-shadow: inset 0 -2px 2px rgba(255,255,255,0.2), 2px 2px 3px rgba(0,0,0,0.4);
-            transition: background-color 0.1s, box-shadow 0.1s;
-        }
-        .black-key:active { background: #1e293b; transform: translateY(1px); box-shadow: inset 0 -1px 1px rgba(255,255,255,0.1); }
-        
-        /* Efecto Glow LED al iluminarse */
-        .key-active-v0 { background-color: #ea580c !important; box-shadow: 0 0 15px #ea580c, inset 0 -2px 5px rgba(255,255,255,0.5) !important; z-index: 10 !important; } 
-        .key-active-v1 { background-color: #a855f7 !important; box-shadow: 0 0 15px #a855f7, inset 0 -2px 5px rgba(255,255,255,0.5) !important; z-index: 10 !important; } 
-        .key-active-v2 { background-color: #10b981 !important; box-shadow: 0 0 15px #10b981, inset 0 -2px 5px rgba(255,255,255,0.5) !important; z-index: 10 !important; } 
-        .key-active-v3 { background-color: #3b82f6 !important; box-shadow: 0 0 15px #3b82f6, inset 0 -2px 5px rgba(255,255,255,0.5) !important; z-index: 10 !important; } 
-    </style>
+    <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="bg-transparent dark:bg-transparent h-full p-2 sm:p-4 flex flex-col items-center overflow-x-hidden transition-colors duration-300">
+<body class="bg-slate-50 dark:bg-slate-900 min-h-screen p-2 sm:p-4 flex flex-col items-center overflow-x-hidden transition-colors duration-300">
 
     <main class="w-full max-w-[1600px] flex flex-col items-center">
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 mb-2 text-center tracking-tight transition-colors">Conducción Cromática y Secuencia Ómnibus</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 mb-2 text-center tracking-tight transition-colors">
+            Conducción Cromática y Divisiones Simétricas de la Octava
+        </h1>
         <p class="text-slate-600 dark:text-slate-400 text-center max-w-4xl mb-6 leading-relaxed text-xs sm:text-sm px-2 transition-colors">
-            Simulador interactivo basado en los modelos teóricos de movimiento cromático contrario. Observa cómo las voces extremas proceden en direcciones opuestas mientras las voces internas actúan como ejes o pedales, formando acordes de sexta aumentada alemana.
+            Simulador interactivo de técnicas armónicas cromáticas: secuencias por semitonos, paralelismo cromático, movimiento contrario, conducción no secuencial, divisiones simétricas de la octava, Molino del diablo y secuencia ómnibus.
         </p>
 
-        <!-- AQUI ESTÁ LA MAGIA DEL LAYOUT HORIZONTAL ADAPTATIVO -->
         <div class="w-full flex flex-col md:flex-row gap-4 mb-8 items-stretch">
-            
-            <!-- PANEL IZQUIERDO: 1/3 del espacio en escritorio, 100% en celular -->
+
+            <!-- PANEL IZQUIERDO: Controles, contexto teórico y reloj cromático -->
             <div class="w-full md:w-1/3 xl:w-1/4 shrink-0 flex flex-col gap-4">
-                <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors flex-grow">
-                    
-                    <label for="opcionVoicing" class="block font-semibold text-slate-800 dark:text-slate-200 mb-1.5 text-xs transition-colors">Selecciona el modelo armónico:</label>
-                    <select id="opcionVoicing" onchange="actualizarSimulador()" class="w-full mb-3 bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-800 text-xs rounded-lg block p-2 outline-none cursor-pointer shadow-sm">
-                        <option value="op1">Prolongación de Dominante</option>
-                        <option value="op2">Intercambio de Tritono</option>
-                        <option value="op2_cruce">Intercambio de Tritono (Cruce de Voces)</option>
-                        <option value="op3">Aproximación Ómnibus</option>
-                    </select>
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors">
 
-                    <label for="opcionTono" class="block font-semibold text-slate-800 dark:text-slate-200 mb-1.5 text-xs transition-colors">Tono Inicial (Transposición):</label>
-                    <select id="opcionTono" onchange="actualizarSimulador()" class="w-full mb-4 bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-800 text-xs rounded-lg block p-2 outline-none cursor-pointer shadow-sm">
-                        <option value="0" selected>Sol</option>
-                        <option value="1">Sol# / Lab</option>
-                        <option value="2">La</option>
-                        <option value="3">La# / Sib</option>
-                        <option value="4">Si</option>
-                        <option value="5">Do</option>
-                        <option value="6">Do# / Reb</option>
-                        <option value="7">Re</option>
-                        <option value="8">Re# / Mib</option>
-                        <option value="9">Mi</option>
-                        <option value="10">Fa</option>
-                        <option value="11">Fa# / Solb</option>
-                    </select>
+                    <label for="opcionVoicing" class="block font-semibold text-slate-800 dark:text-slate-200 mb-1.5 text-xs transition-colors">
+                        Selecciona la técnica cromática:
+                    </label>
+                    <select id="opcionVoicing" class="w-full mb-3 bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-800 text-xs rounded-lg block p-2 outline-none cursor-pointer shadow-sm"></select>
 
-                    <!-- Botones interactivos que evitan solaparse (flex-wrap) -->
-                    <div class="flex flex-wrap gap-2 mb-4">
-                        <label class="flex-1 min-w-[120px] flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-blue-400 transition-colors">
-                            <div class="relative shrink-0">
-                                <input type="checkbox" id="checkCiclo" onchange="actualizarSimulador()" class="sr-only">
-                                <div class="block bg-slate-300 dark:bg-slate-600 w-8 h-5 rounded-full transition-colors" id="toggleBg"></div>
-                                <div class="dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform" id="toggleDot"></div>
+                    <div class="grid grid-cols-2 gap-2 mb-4">
+                        <div>
+                            <label for="opcionTono" class="block font-semibold text-slate-800 dark:text-slate-200 mb-1.5 text-xs transition-colors">
+                                Tono inicial:
+                            </label>
+                            <select id="opcionTono" class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-800 text-xs rounded-lg block p-2 outline-none cursor-pointer shadow-sm"></select>
+                        </div>
+                        <div>
+                            <label for="opcionOctava" class="block font-semibold text-slate-800 dark:text-slate-200 mb-1.5 text-xs transition-colors">
+                                Octava:
+                            </label>
+                            <select id="opcionOctava" class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-800 text-xs rounded-lg block p-2 outline-none cursor-pointer shadow-sm">
+                                <option value="-1">-1 Octava (Grave)</option>
+                                <option value="0" selected>0 (Central)</option>
+                                <option value="1">+1 Octava (Agudo)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Opciones de visualización y reproducción -->
+                    <div class="grid grid-cols-2 gap-2 mb-4">
+                        <label class="flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-blue-400 transition-colors">
+                            <input type="checkbox" id="checkCiclo" class="sr-only toggle-input">
+                            <div class="toggle-track bg-slate-300 dark:bg-slate-600 shrink-0" id="toggleBg">
+                                <div class="toggle-dot"></div>
                             </div>
-                            <div class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Ciclo continuo</div>
-                        </label>
-                        
-                        <label class="flex-1 min-w-[120px] flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-purple-400 transition-colors">
-                            <div class="relative shrink-0">
-                                <input type="checkbox" id="checkRomano" onchange="actualizarSimulador()" class="sr-only">
-                                <div class="block bg-slate-300 dark:bg-slate-600 w-8 h-5 rounded-full transition-colors" id="toggleRomanoBg"></div>
-                                <div class="dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform" id="toggleRomanoDot"></div>
-                            </div>
-                            <div class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Cifrado Romano</div>
+                            <span class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Ciclo extendido</span>
                         </label>
 
-                        <label class="flex-1 min-w-[120px] flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-orange-400 transition-colors">
-                            <div class="relative shrink-0">
-                                <input type="checkbox" id="checkArpegio" class="sr-only" onchange="toggleArpegioVisual()">
-                                <div class="block bg-slate-300 dark:bg-slate-600 w-8 h-5 rounded-full transition-colors" id="toggleArpegioBg"></div>
-                                <div class="dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform" id="toggleArpegioDot"></div>
+                        <label class="flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-purple-400 transition-colors">
+                            <input type="checkbox" id="checkRomano" class="sr-only toggle-input">
+                            <div class="toggle-track bg-slate-300 dark:bg-slate-600 shrink-0" id="toggleRomanoBg">
+                                <div class="toggle-dot"></div>
                             </div>
-                            <div class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Modo Arpegiado</div>
+                            <span class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Cifrado Romano</span>
                         </label>
 
-                        <label class="flex-1 min-w-[120px] flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-indigo-400 transition-colors">
-                            <div class="relative shrink-0">
-                                <input type="checkbox" id="checkDark" onchange="toggleDarkMode()" class="sr-only">
-                                <div class="block bg-slate-300 dark:bg-slate-600 w-8 h-5 rounded-full transition-colors" id="toggleDarkBg"></div>
-                                <div class="dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform" id="toggleDarkDot"></div>
+                        <label class="flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-orange-400 transition-colors">
+                            <input type="checkbox" id="checkArpegio" class="sr-only toggle-input">
+                            <div class="toggle-track bg-slate-300 dark:bg-slate-600 shrink-0" id="toggleArpegioBg">
+                                <div class="toggle-dot"></div>
                             </div>
-                            <div class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Modo Oscuro</div>
+                            <span class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Arpegiado</span>
+                        </label>
+
+                        <label class="flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-cyan-400 transition-colors">
+                            <input type="checkbox" id="checkLoop" class="sr-only toggle-input">
+                            <div class="toggle-track bg-slate-300 dark:bg-slate-600 shrink-0" id="toggleLoopBg">
+                                <div class="toggle-dot"></div>
+                            </div>
+                            <span class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Bucle (Loop)</span>
+                        </label>
+
+                        <label class="flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-emerald-400 transition-colors">
+                            <input type="checkbox" id="checkPartitura" checked class="sr-only toggle-input">
+                            <div class="toggle-track bg-emerald-500 shrink-0" id="togglePartituraBg">
+                                <div class="toggle-dot"></div>
+                            </div>
+                            <span class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Ver Partitura</span>
+                        </label>
+
+                        <label class="flex items-center cursor-pointer bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-200 dark:border-slate-600 hover:border-indigo-400 transition-colors">
+                            <input type="checkbox" id="checkDark" class="sr-only toggle-input">
+                            <div class="toggle-track bg-slate-300 dark:bg-slate-600 shrink-0" id="toggleDarkBg">
+                                <div class="toggle-dot"></div>
+                            </div>
+                            <span class="ml-2 text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 leading-tight">Modo Oscuro</span>
                         </label>
                     </div>
 
+                    <!-- Controles de audio y paso a paso -->
                     <div class="border-t border-slate-200 dark:border-slate-700 pt-3">
                         <div class="flex items-center justify-between mb-2 gap-2">
                             <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Velocidad</span>
                             <input type="range" id="tempoSlider" min="40" max="140" value="70" class="flex-grow h-1.5 bg-slate-200 dark:bg-slate-600 rounded-lg appearance-none cursor-pointer">
-                            <span id="tempoValue" class="text-[10px] text-slate-600 dark:text-slate-300 font-bold w-6 text-right">70</span>
+                            <span id="tempoValue" class="text-[10px] text-slate-600 dark:text-slate-300 font-bold w-7 text-right">70</span>
                         </div>
-                        
-                        <div class="flex items-center justify-between mb-4 gap-2">
+
+                        <div class="flex items-center justify-between mb-3 gap-2">
                             <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Volumen</span>
                             <input type="range" id="volumeSlider" min="-30" max="5" value="-6" class="flex-grow h-1.5 bg-slate-200 dark:bg-slate-600 rounded-lg appearance-none cursor-pointer">
                             <span id="volumeValue" class="text-[10px] text-slate-600 dark:text-slate-300 font-bold w-10 text-right">-6 dB</span>
                         </div>
 
-                        <div class="mb-4">
-                            <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">Timbre (Sintetizador)</span>
-                            <select id="opcionTimbre" onchange="cambiarTimbre()" class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-700 text-xs rounded block p-2 outline-none cursor-pointer">
+                        <div class="mb-3">
+                            <label for="opcionTimbre" class="text-xs font-semibold text-slate-800 dark:text-slate-200 block mb-1">
+                                Timbre (Sintetizador)
+                            </label>
+                            <select id="opcionTimbre" class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-700 text-xs rounded-lg block p-2 outline-none cursor-pointer">
                                 <option value="rhodes" selected>Piano Eléctrico Suave</option>
                                 <option value="pad">Cuerdas Sintéticas (Pad)</option>
                                 <option value="sine">Vibráfono Espacial</option>
@@ -198,613 +139,142 @@
                         </div>
 
                         <div class="flex flex-col gap-2">
-                            <button id="btnPlay" onclick="togglePlay()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-xs">
+                            <button id="btnPlay" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-xs">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                                 <span>Escuchar Progresión</span>
                             </button>
-                            <button id="btnMidi" onclick="exportarMIDI()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-1.5 px-3 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 text-xs">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                <span>Descargar MIDI</span>
-                            </button>
+
+                            <!-- Navegación paso a paso -->
+                            <div class="flex items-center gap-1.5">
+                                <button id="btnPrevStep" class="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-600 text-[11px] transition-colors">
+                                    ◀ Anterior
+                                </button>
+                                <span id="stepCounter" class="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1.5 text-center min-w-[56px]">—</span>
+                                <button id="btnNextStep" class="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-600 text-[11px] transition-colors">
+                                    Siguiente ▶
+                                </button>
+                            </div>
+
+                            <!-- Exportación -->
+                            <div class="grid grid-cols-2 gap-1.5 pt-1">
+                                <button id="btnMidi" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-1.5 px-2 rounded-lg shadow-sm transition-all text-[11px]">
+                                    MIDI (.mid)
+                                </button>
+                                <button id="btnMusicXml" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1.5 px-2 rounded-lg shadow-sm transition-all text-[11px]">
+                                    MusicXML
+                                </button>
+                                <button id="btnSvg" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1.5 px-2 rounded-lg shadow-sm transition-all text-[11px]">
+                                    Partitura SVG
+                                </button>
+                                <button id="btnPng" class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-1.5 px-2 rounded-lg shadow-sm transition-all text-[11px]">
+                                    Gráfico PNG
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-blue-50/70 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800/50 transition-colors">
+                <!-- Contexto Teórico y Repertorio -->
+                <div class="bg-blue-50/80 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800/50 transition-colors">
                     <h3 class="text-[10px] font-bold text-blue-800 dark:text-blue-400 uppercase tracking-wider mb-1">Contexto Teórico</h3>
                     <p id="descripcionTeorica" class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                    <div id="bloqueRepertorio" class="mt-3 pt-2.5 border-t border-blue-200/70 dark:border-blue-800/60">
+                        <h4 class="text-[10px] font-bold text-indigo-800 dark:text-indigo-400 uppercase tracking-wider mb-1">Repertorio de Referencia</h4>
+                        <p id="textoRepertorio" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed italic"></p>
+                    </div>
+                </div>
+
+                <!-- Reloj Cromático (Diagrama de 12 alturas) -->
+                <div class="bg-white dark:bg-slate-800 p-3 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors">
+                    <h3 class="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1 text-center">
+                        Reloj Cromático (Simetría de 12 Alturas)
+                    </h3>
+                    <div id="clock-container" class="w-full"></div>
                 </div>
             </div>
 
-            <!-- PANEL DERECHO: 2/3 del espacio, absorbe el resto y garantiza no colapsar (min-w-0) -->
+            <!-- PANEL DERECHO: Gráfica, Gran Pentagrama y Teclado -->
             <div class="w-full md:w-2/3 xl:w-3/4 flex flex-col gap-4 min-w-0">
-                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-2 flex flex-col flex-grow relative overflow-hidden transition-colors min-h-[450px]">
-                    
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-2 flex flex-col flex-grow relative overflow-hidden transition-colors min-h-[420px]">
+
                     <div id="chart" class="w-full flex-grow min-h-[300px]"></div>
-                    
+
                     <div class="mt-2 flex flex-wrap justify-center gap-2 sm:gap-6 border-t border-slate-100 dark:border-slate-700 pt-2 pb-1 z-10 transition-colors">
-                        <div id="leg-0" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded" onclick="toggleVoice(0)">
+                        <div id="leg-0" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded">
                             <div class="w-6 h-1 bg-[#ea580c] relative flex justify-center rounded-full"><div class="w-2 h-2 bg-[#ea580c] rounded-full absolute -top-0.5 border border-white dark:border-slate-800"></div></div>
                             <span class="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">Soprano</span>
                         </div>
-                        <div id="leg-1" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded" onclick="toggleVoice(1)">
+                        <div id="leg-1" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded">
                             <div class="w-6 h-0.5 border-t border-dashed border-[#a855f7] relative flex justify-center"><div class="w-1.5 h-1.5 bg-[#a855f7] rounded-full absolute -top-0.5"></div></div>
                             <span class="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">Contralto</span>
                         </div>
-                        <div id="leg-2" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded" onclick="toggleVoice(2)">
+                        <div id="leg-2" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded">
                             <div class="w-6 h-0.5 border-t border-dashed border-[#10b981] relative flex justify-center"><div class="w-1.5 h-1.5 bg-[#10b981] rounded-full absolute -top-0.5"></div></div>
                             <span class="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">Tenor</span>
                         </div>
-                        <div id="leg-3" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded" onclick="toggleVoice(3)">
+                        <div id="leg-3" class="legend-item flex items-center gap-1.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 p-1 rounded">
                             <div class="w-6 h-1 bg-[#3b82f6] relative flex justify-center rounded-full"><div class="w-2 h-2 bg-[#3b82f6] rounded-full absolute -top-0.5 border border-white dark:border-slate-800"></div></div>
                             <span class="text-[10px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">Bajo</span>
                         </div>
                     </div>
                 </div>
 
+                <!-- PANEL DE PARTITURA (GRAN PENTAGRAMA) -->
+                <div id="score-panel" class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-3 transition-colors">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1 pb-2 border-b border-slate-100 dark:border-slate-700">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Partitura (Gran Pentagrama)</span>
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400 hidden lg:inline">Haz clic en cualquier acorde para escucharlo</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1">
+                                <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">Figuras:</span>
+                                <select id="opcionFigura" class="bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-700 text-[11px] font-semibold rounded-md px-2 py-1 outline-none cursor-pointer">
+                                    <option value="half" selected>Blancas</option>
+                                    <option value="quarter">Negras</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">Armadura:</span>
+                                <select id="opcionArmadura" class="bg-slate-50 dark:bg-slate-700 dark:text-white border border-slate-300 dark:border-slate-600 text-slate-700 text-[11px] font-semibold rounded-md px-2 py-1 outline-none cursor-pointer">
+                                    <option value="accidental" selected>Accidental</option>
+                                    <option value="key">De la tonalidad</option>
+                                </select>
+                            </div>
+                            <label class="flex items-center gap-1 cursor-pointer text-[11px] font-semibold text-slate-600 dark:text-slate-300 select-none">
+                                <input type="checkbox" id="checkLigaduras" checked class="accent-blue-600 rounded">
+                                <span>Notas comunes</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="score-container" class="w-full overflow-x-auto"></div>
+
+                    <!-- Inspector de enlace en vivo -->
+                    <div id="step-inspector" class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                        <span>Haz clic en un acorde de la partitura o usa <b>◀ Anterior / Siguiente ▶</b> para inspeccionar el enlace.</span>
+                    </div>
+                </div>
+
                 <div id="piano-container" class="hide-scrollbar"></div>
             </div>
         </div>
-        <footer class="w-full text-center mt-2 mb-4"><p class="text-[10px] text-slate-500 font-medium tracking-wide">DESARROLLADO POR <span class="font-bold text-slate-700 dark:text-slate-400">JUAN MIGUEL RIOS REDONDO</span></p></footer>
+
+        <footer class="w-full text-center mt-2 mb-4">
+            <p class="text-[10px] text-slate-500 font-medium tracking-wide">
+                DESARROLLADO POR <span class="font-bold text-slate-700 dark:text-slate-400">JUAN MIGUEL RIOS REDONDO</span>
+            </p>
+        </footer>
     </main>
 
-    <script>
-        let voiceVisible = [true, true, true, true];
-        let datosActuales = null;
-        let mainSynth = null;
-        let synthType = 'rhodes';
-        let isPlaying = false;
-        let loopEvent = null;
-        
-        const notasSostenidos = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"];
-        const notasBemoles = ["Do", "Re♭", "Re", "Mi♭", "Mi", "Fa", "Sol♭", "Sol", "La♭", "La", "Si♭", "Si"];
-
-        function getSmartNoteName(midiValue, direccionVoz) {
-            if (isNaN(midiValue)) return "";
-            const notaIndex = midiValue % 12;
-            if (direccionVoz > 0) return notasSostenidos[notaIndex];
-            return notasBemoles[notaIndex];
-        }
-
-        // ALGORITMO INTELIGENTE: Formatea números arábicos apilados de mayor a menor
-        function formatearCifradoRomano(texto) {
-            if (!texto) return "";
-            return texto.replace(/(\d+(?:\/\d+)+)/g, (match) => {
-                let numeros = match.split('/').map(Number).sort((a, b) => b - a);
-                return `<sup>${numeros[0]}</sup><sub>${numeros[1]}</sub>`; 
-            });
-        }
-
-        const baseTeorica = {
-            op1: "<b>Prolongación de Dominante:</b> Muestra el cromatismo clásico por movimiento contrario. El intercambio entre la fundamental y la tercera prolonga un acorde de séptima de dominante en estado fundamental. Las armonías intermedias funcionan como acordes de sexta aumentada alemana implícitos, dispuestas simétricamente en torno a los pedales centrales.",
-            op2: "<b>Intercambio de Tritono:</b> El intercambio abarca un tritono armónico, prolongando el acorde de séptima de dominante enlazando sus inversiones. Este modelo mantiene fijos la fundamental y la quinta en las otras voces, mientras que la tercera y la séptima intercambian sus posiciones cromáticamente para crear inestabilidad direccional pura.",
-            op2_cruce: "<b>Intercambio de Tritono (Cruce de Voces):</b> Variante del intercambio de tritono donde, al alcanzar el unísono armónico, el Tenor y el Bajo intercambian sus funciones. El Tenor asume el pedal estructural mientras que el Bajo se hace cargo de la línea cromática descendente, evitando el cruce de voces tradicional y creando una nueva textura en el registro grave.",
-            op3: "<b>Aproximación Ómnibus:</b> El patrón simétrico en espejo definitivo. Alterna sistemáticamente acordes de séptima dominante en fundamental con acordes de sexta aumentada alemana. Trata a los tritonos no como intervalos que requieren resolución, sino como entidades que giran en torno a voces internas (pedales)."
-        };
-
-        function toggleVoice(index) {
-            voiceVisible[index] = !voiceVisible[index];
-            const el = document.getElementById(`leg-${index}`);
-            if(voiceVisible[index]) { el.classList.remove('legend-disabled'); } 
-            else { el.classList.add('legend-disabled'); }
-            try { Plotly.restyle('chart', { visible: voiceVisible[index] }, [index]); } catch(e){}
-        }
-        
-        function toggleArpegioVisual() {
-            const isActive = document.getElementById("checkArpegio").checked;
-            const toggleBg = document.getElementById("toggleArpegioBg");
-            const toggleDot = document.getElementById("toggleArpegioDot");
-            toggleBg.className = isActive ? "block bg-orange-500 w-11 h-6 rounded-full transition-colors duration-300 ease-in-out" : "block bg-slate-300 dark:bg-slate-600 w-11 h-6 rounded-full transition-colors duration-300 ease-in-out";
-            toggleDot.style.transform = isActive ? "translateX(1.25rem)" : "translateX(0)";
-        }
-
-        function toggleDarkMode() {
-            document.documentElement.classList.toggle('dark');
-            const isDark = document.documentElement.classList.contains('dark');
-            const toggleBg = document.getElementById("toggleDarkBg");
-            const toggleDot = document.getElementById("toggleDarkDot");
-            toggleBg.className = isDark ? "block bg-indigo-500 w-11 h-6 rounded-full transition-colors duration-300 ease-in-out" : "block bg-slate-300 w-11 h-6 rounded-full transition-colors duration-300 ease-in-out";
-            toggleDot.style.transform = isDark ? "translateX(1.25rem)" : "translateX(0)";
-            actualizarSimulador(); 
-        }
-
-        async function playKey(midiVal) {
-            if (Tone.context.state !== 'running') {
-                await Tone.start();
-            }
-            if (!mainSynth) {
-                mainSynth = crearSintetizador(synthType);
-            }
-            let freq = Math.pow(2, (midiVal - 69) / 12) * 440;
-            mainSynth.triggerAttackRelease(freq, "8n");
-            
-            let key = document.getElementById(`key-${midiVal}`);
-            if (key) {
-                key.classList.add('key-active-v0'); // Ilumina en naranja temporalmente
-                setTimeout(() => key.classList.remove('key-active-v0'), 200);
-            }
-        }
-        
-        function renderPiano() {
-            const container = document.getElementById('piano-container');
-            container.innerHTML = '';
-            
-            // 5 Octavas (C2 a B6) para abarcar todo el ciclo 13 transponiendo
-            const whiteKeysCount = 35; 
-            const startMidi = 36; // C2
-            const isBlackPattern = [false, true, false, true, false, false, true, false, true, false, true, false];
-
-            let currentMidi = startMidi;
-            
-            // Capa de Teclas Blancas
-            for(let i=0; i<whiteKeysCount; i++) {
-                let wk = document.createElement('div');
-                wk.className = 'white-key';
-                wk.id = `key-${currentMidi}`;
-                
-                let midiVal = currentMidi;
-                wk.onmousedown = () => playKey(midiVal);
-                wk.ontouchstart = (e) => { e.preventDefault(); playKey(midiVal); };
-                
-                container.appendChild(wk);
-                
-                currentMidi++;
-                if(isBlackPattern[currentMidi % 12]) currentMidi++; 
-            }
-
-            // Capa de Teclas Negras relativas (para alineación perfecta)
-            let blackWrapper = document.createElement('div');
-            blackWrapper.className = 'key-black-wrapper';
-            
-            currentMidi = startMidi;
-            for(let i=0; i<whiteKeysCount; i++) {
-                let spacer = document.createElement('div');
-                spacer.className = 'key-spacer';
-                
-                let noteInOctave = currentMidi % 12;
-                if(noteInOctave === 0 || noteInOctave === 2 || noteInOctave === 5 || noteInOctave === 7 || noteInOctave === 9) {
-                    let bk = document.createElement('div');
-                    bk.className = 'black-key';
-                    bk.id = `key-${currentMidi + 1}`;
-                    
-                    let midiVal = currentMidi + 1;
-                    bk.onmousedown = () => playKey(midiVal);
-                    bk.ontouchstart = (e) => { e.preventDefault(); playKey(midiVal); };
-                    
-                    spacer.appendChild(bk);
-                }
-                
-                blackWrapper.appendChild(spacer);
-                currentMidi++;
-                if(isBlackPattern[currentMidi % 12]) currentMidi++;
-            }
-            container.appendChild(blackWrapper);
-        }
-        
-        function highlightKey(midiVal, voiceIndex) {
-            const key = document.getElementById(`key-${midiVal}`);
-            if (key) { key.classList.add(`key-active-v${voiceIndex}`); }
-        }
-        function clearKey(midiVal, voiceIndex) {
-            const key = document.getElementById(`key-${midiVal}`);
-            if (key) { key.classList.remove(`key-active-v${voiceIndex}`); }
-        }
-
-        function transponerCifradoAmericano(acordeBase, offset) {
-            if(!acordeBase) return "";
-            const raicesSostenidos = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-            const raicesBemoles = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-            return acordeBase.replace(/([A-G][#b]?)/g, (match) => {
-                let index = raicesSostenidos.indexOf(match);
-                if (index === -1) index = raicesBemoles.indexOf(match);
-                if (index === -1) return match; 
-                let newIndex = (index + offset) % 12;
-                if (newIndex < 0) newIndex += 12;
-                return raicesSostenidos[newIndex]; 
-            });
-        }
-
-        function actualizarSimulador() {
-            const wasPlaying = isPlaying;
-            if (isPlaying) stopSequence();
-
-            const seleccion = document.getElementById("opcionVoicing").value;
-            const cicloCompleto = document.getElementById("checkCiclo").checked;
-            const modoRomano = document.getElementById("checkRomano").checked;
-            const offsetTono = parseInt(document.getElementById("opcionTono").value);
-            const isDark = document.documentElement.classList.contains('dark');
-            const isMobile = window.innerWidth < 768;
-
-            const toggleBg = document.getElementById("toggleBg");
-            const toggleDot = document.getElementById("toggleDot");
-            toggleBg.className = cicloCompleto ? "block bg-blue-500 w-11 h-6 rounded-full transition-colors duration-300" : "block bg-slate-300 dark:bg-slate-600 w-11 h-6 rounded-full transition-colors duration-300";
-            toggleDot.style.transform = cicloCompleto ? "translateX(1.25rem)" : "translateX(0)";
-
-            const toggleRomanoBg = document.getElementById("toggleRomanoBg");
-            const toggleRomanoDot = document.getElementById("toggleRomanoDot");
-            toggleRomanoBg.className = modoRomano ? "block bg-purple-500 w-11 h-6 rounded-full transition-colors duration-300" : "block bg-slate-300 dark:bg-slate-600 w-11 h-6 rounded-full transition-colors duration-300";
-            toggleRomanoDot.style.transform = modoRomano ? "translateX(1.25rem)" : "translateX(0)";
-
-            const raicesBase = ["Sol", "Sol# / Lab", "La", "La# / Sib", "Si", "Do", "Do# / Reb", "Re", "Re# / Mib", "Mi", "Fa", "Fa# / Solb"];
-            let nombreTonoActual = raicesBase[offsetTono];
-
-            document.getElementById("descripcionTeorica").innerHTML = baseTeorica[seleccion] + 
-                (offsetTono !== 0 ? `<br><br><span class="text-blue-600 dark:text-blue-400 font-semibold border-t border-blue-100 dark:border-blue-800/50 pt-2 mt-2 block">Tono transpuesto a ${nombreTonoActual}.</span>` : "");
-
-            let pasos = cicloCompleto ? 13 : 4;
-            let xVals = Array.from({length: pasos}, (_, i) => i);
-            let v1Y = [], v2Y = [], v3Y = [], v4Y = [], xLabels = [];
-            let v1N = [], v2N = [], v3N = [], v4N = [];
-            let pos1 = [], pos2 = [], pos3 = [], pos4 = [];
-
-            let baseV1, baseV2, baseV3, baseV4, dirV1, dirV2, dirV3, dirV4, cifradosRomanos, cifradosAmericanos, sextasAumentadas;
-
-            if (seleccion === "op1") {
-                baseV1 = 71; dirV1 = 1;  
-                baseV2 = 65; dirV2 = 0;  
-                baseV3 = 62; dirV3 = 0;  
-                baseV4 = 55; dirV4 = -1; 
-                cifradosRomanos = ["V7", "V7(b9)", "Ger+6", "I6/4", "V7/IV", "Ger+6/IV", "IV6/4", "V7/bVI", "Ger+6/bVI", "bVI6/4", "V7/vi", "Ger+6/vi", "V7"];
-                cifradosAmericanos = ["G7", "Bm/F#", "G7/F", "E7", "G#m/D#", "E7/D", "C#7", "Fm/C", "C#7/B", "Bb7", "Dm/A", "Bb7/Ab", "G7"];
-                sextasAumentadas = [2, 5, 8, 11]; 
-            } else if (seleccion === "op2" || seleccion === "op2_cruce") {
-                baseV1 = 65; dirV1 = 1;  
-                baseV2 = 62; dirV2 = 0;  
-                baseV3 = 59; dirV3 = -1; 
-                baseV4 = 55; dirV4 = 0;  
-                cifradosRomanos = ["V7", "V7(b13)", "V+7", "V7(b9)", "V7/bII", "V7(b13)/bII", "V+7/bII", "V7(b9)/bII", "V7/bIII", "V7(b13)/bIII", "V+7/bIII", "V7(b9)/bIII", "V7"];
-                cifradosAmericanos = ["G7", "Gm(maj7)", "Gsus2", "G7(b9)", "Ab7", "Abm(maj7)", "Absus2", "Ab7(b9)", "A7", "Am(maj7)", "Asus2", "A7(b9)", "Bb7"];
-                sextasAumentadas = [];
-            } else {
-                baseV1 = 65; dirV1 = 1;  
-                baseV2 = 62; dirV2 = 0;  
-                baseV3 = 59; dirV3 = 0;  
-                baseV4 = 55; dirV4 = -1; 
-                cifradosRomanos = ["V7", "viio7", "Ger+6", "I6/4", "V7", "viio7", "Ger+6", "I6/4", "V7", "viio7", "Ger+6", "I6/4", "V7"];
-                cifradosAmericanos = ["G7", "Bm/F#", "G7/F", "Em", "G7", "Bm/F#", "G7/F", "Em", "G7", "Bm/F#", "G7/F", "Em", "G7"];
-                sextasAumentadas = [2, 6, 10];
-            }
-
-            let minY = 100, maxY = 0;
-
-            for (let i = 0; i < pasos; i++) {
-                let y1 = baseV1 + (i * dirV1) + offsetTono;
-                let y2 = baseV2 + (i * dirV2) + offsetTono;
-                let y3 = baseV3 + (i * dirV3) + offsetTono;
-                let y4 = baseV4 + (i * dirV4) + offsetTono;
-
-                // MAGIA MATEMÁTICA: Si es modo cruce, forzamos el intercambio al pasar el unísono
-                if (seleccion === "op2_cruce") {
-                    let tenorOriginal = y3;
-                    let bajoOriginal = y4;
-                    y3 = Math.max(tenorOriginal, bajoOriginal); // El tenor se queda con la nota más alta (pedal)
-                    y4 = Math.min(tenorOriginal, bajoOriginal); // El bajo toma la nota más grave (caída)
-                }
-
-                v1Y.push(y1); v2Y.push(y2); v3Y.push(y3); v4Y.push(y4);
-                v1N.push(getSmartNoteName(y1, dirV1)); 
-                v2N.push(getSmartNoteName(y2, 1)); 
-                v3N.push(getSmartNoteName(y3, -1)); 
-                v4N.push(getSmartNoteName(y4, dirV4));
-
-                let arrY = [y1, y2, y3, y4];
-                let stepMax = Math.max(...arrY);
-                let stepMin = Math.min(...arrY);
-                if(stepMax > maxY) maxY = stepMax;
-                if(stepMin < minY) minY = stepMin;
-
-                let esSextaAumentada = sextasAumentadas.includes(i);
-                
-                let acordeFinal = modoRomano 
-                    ? formatearCifradoRomano(cifradosRomanos[i] || "X") 
-                    : transponerCifradoAmericano(cifradosAmericanos[i], offsetTono);
-                
-                let etiquetaFinal = `<b>${acordeFinal}</b>`;
-                if(esSextaAumentada) {
-                    const redColor = isDark ? '#f87171' : '#ef4444'; 
-                    etiquetaFinal += `<br><span style="color:${redColor}; font-size:10px;">★ 6ta Aum</span>`;
-                }
-                xLabels.push(etiquetaFinal);
-
-                pos1.push('top center');
-                pos2.push('top center');    
-                pos3.push('bottom center'); 
-                pos4.push('bottom center'); 
-            }
-            
-            datosActuales = { pasos, v1: v1Y, v2: v2Y, v3: v3Y, v4: v4Y };
-
-            const fontSizeData = isMobile ? 9 : 12;
-
-            const data = [
-                { x: xVals, y: v1Y, text: v1N, mode: 'lines+markers+text', textposition: pos1, line: { color: '#ea580c', width: 3 }, marker: { size: 8 }, font: { size: fontSizeData, color: '#ea580c', weight: 'bold' }, hoverinfo: 'none', visible: voiceVisible[0] },
-                { x: xVals, y: v2Y, text: v2N, mode: 'lines+markers+text', textposition: pos2, line: { color: '#a855f7', dash: 'dash', width: 2 }, marker: { size: 6 }, font: { size: fontSizeData-1, color: '#a855f7' }, hoverinfo: 'none', visible: voiceVisible[1] },
-                { x: xVals, y: v3Y, text: v3N, mode: 'lines+markers+text', textposition: pos3, line: { color: '#10b981', dash: 'dash', width: 2 }, marker: { size: 6 }, font: { size: fontSizeData-1, color: '#10b981' }, hoverinfo: 'none', visible: voiceVisible[2] },
-                { x: xVals, y: v4Y, text: v4N, mode: 'lines+markers+text', textposition: pos4, line: { color: '#3b82f6', width: 3 }, marker: { size: 8 }, font: { size: fontSizeData, color: '#3b82f6', weight: 'bold' }, hoverinfo: 'none', visible: voiceVisible[3] }
-            ];
-
-            const gridColor = isDark ? '#334155' : '#e2e8f0';
-            const tickColor = isDark ? '#f8fafc' : '#0f172a';
-            
-            // MARGEN INFERIOR AUMENTADO: Evita que los textos choquen con el piano
-            const bottomMargin = cicloCompleto ? 220 : 140;
-
-            const layout = {
-                yaxis: { range: [minY - 3, maxY + 3], showticklabels: false, zeroline: false, showgrid: true, gridcolor: gridColor, fixedrange: true },
-                xaxis: { tickvals: xVals, ticktext: xLabels, range: [-0.5, pasos - 0.5], showgrid: true, gridcolor: gridColor, zeroline: false, tickfont: { size: isMobile ? (cicloCompleto ? 9 : 10) : 12, color: tickColor }, tickangle: -90, fixedrange: true },
-                showlegend: false, hovermode: false, plot_bgcolor: 'transparent', paper_bgcolor: 'transparent',
-                margin: { t: 20, b: bottomMargin, l: 15, r: 15 }, 
-                shapes: []
-            };
-
-            try {
-                Plotly.react('chart', data, layout, { responsive: true, displayModeBar: false });
-            } catch (e) { console.warn("Plotly React Error:", e); }
-        }
-
-        // --- SISTEMA DE SINTETIZADORES SUAVES ---
-        
-        function crearSintetizador(tipo) {
-            // Destruye el sintetizador anterior si existe para liberar memoria
-            if (mainSynth) {
-                mainSynth.dispose();
-            }
-
-            let nuevoSynth;
-            const volNode = new Tone.Volume(parseFloat(document.getElementById('volumeSlider').value)).toDestination();
-
-            switch (tipo) {
-                case 'rhodes':
-                    // Un sonido tipo piano eléctrico suave usando FM (Frequency Modulation)
-                    nuevoSynth = new Tone.PolySynth(Tone.FMSynth, {
-                        harmonicity: 1,
-                        modulationIndex: 1.5,
-                        oscillator: { type: "sine" },
-                        envelope: { attack: 0.01, decay: 0.2, sustain: 0.6, release: 2.5 },
-                        modulation: { type: "square" },
-                        modulationEnvelope: { attack: 0.05, decay: 0.2, sustain: 0.1, release: 1 }
-                    }).connect(volNode);
-                    break;
-
-                case 'pad':
-                    // Un pad analógico cálido con filtro paso bajo
-                    const filter = new Tone.Filter(1200, "lowpass").connect(volNode);
-                    nuevoSynth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: "pwm", modulationFrequency: 0.2 },
-                        envelope: { attack: 0.8, decay: 0.5, sustain: 0.8, release: 3 }
-                    }).connect(filter);
-                    break;
-                
-                case 'flute':
-                    // Un sonido muy suave similar a un instrumento de viento
-                    nuevoSynth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: "triangle" },
-                        envelope: { attack: 0.1, decay: 0.1, sustain: 0.9, release: 1.5 }
-                    }).connect(volNode);
-                    break;
-
-                case 'sine':
-                default:
-                    // El sonido más puro y suave, similar a un vibráfono o copas de cristal
-                    nuevoSynth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: "sine" },
-                        envelope: { attack: 0.05, decay: 0.5, sustain: 0.8, release: 3 }
-                    }).connect(volNode);
-                    break;
-            }
-
-            return nuevoSynth;
-        }
-
-        async function cambiarTimbre() { 
-            synthType = document.getElementById("opcionTimbre").value;
-            // Si ya hemos inicializado el contexto de audio, recreamos el sintetizador
-            if (Tone.context.state === 'running') {
-                const wasPlaying = isPlaying;
-                if (wasPlaying) stopSequence();
-                mainSynth = crearSintetizador(synthType);
-                if (wasPlaying) startSequence();
-            }
-        }
-        
-        async function initAudio() {
-            try {
-                if (Tone.context.state !== 'running') {
-                    await Tone.start();
-                }
-                if (!mainSynth) {
-                    mainSynth = crearSintetizador(synthType);
-                }
-            } catch (err) {
-                console.error("Audio Context / Synth initialization failed:", err);
-                alert("Hubo un problema inicializando el audio. Intenta interactuar con la página primero.");
-            }
-        }
-
-        document.getElementById('tempoSlider').addEventListener('input', e => { 
-            document.getElementById('tempoValue').innerText = e.target.value; 
-            Tone.Transport.bpm.value = parseInt(e.target.value); 
-        });
-        
-        document.getElementById('volumeSlider').addEventListener('input', e => { 
-            document.getElementById('volumeValue').innerText = e.target.value + ' dB'; 
-            // Buscamos el nodo de volumen conectado al master y lo actualizamos
-            Tone.getDestination().volume.value = parseFloat(e.target.value);
-        });
-
-        async function togglePlay() {
-            if (isPlaying) { 
-                stopSequence(); 
-            } else { 
-                await initAudio(); 
-                if (mainSynth) { startSequence(); }
-            }
-        }
-
-        function startSequence() {
-            if (!datosActuales || !mainSynth) return;
-            isPlaying = true;
-            document.getElementById("btnPlay").classList.add('playing-btn');
-            document.getElementById("btnPlay").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg><span>Detener Secuencia</span>`;
-            
-            Tone.Transport.stop();
-            Tone.Transport.cancel(0); 
-            Tone.Transport.position = 0; 
-            if (loopEvent !== null) { Tone.Transport.clear(loopEvent); loopEvent = null; }
-
-            Tone.Transport.bpm.value = parseInt(document.getElementById('tempoSlider').value);
-            
-            let step = 0;
-            const totalSteps = datosActuales.pasos;
-
-            loopEvent = Tone.Transport.scheduleRepeat((time) => {
-                if (step >= totalSteps) {
-                    Tone.Transport.clear(loopEvent);
-                    Tone.Draw.schedule(() => stopSequence(), time + Tone.Time("4n").toSeconds());
-                    return;
-                }
-
-                const currentStepData = step; 
-                let isArpeggio = document.getElementById("checkArpegio").checked;
-                let timeOffset = 0;
-                let arpeggioDelay = 0.08; 
-                
-                // Duración de la nota. Para pads, queremos que se sostenga más.
-                const duration = synthType === 'pad' ? "2n" : "4n"; 
-                const isDark = document.documentElement.classList.contains('dark');
-
-                const voices = [
-                    { id: 3, val: datosActuales.v4[currentStepData] }, 
-                    { id: 2, val: datosActuales.v3[currentStepData] }, 
-                    { id: 1, val: datosActuales.v2[currentStepData] }, 
-                    { id: 0, val: datosActuales.v1[currentStepData] }  
-                ];
-
-                const toFreq = midi => Math.pow(2, (midi - 69) / 12) * 440;
-
-                voices.forEach(voice => {
-                    if (voiceVisible[voice.id] && voice.val !== undefined && voice.val !== null && !isNaN(voice.val)) {
-                        let freq = toFreq(voice.val);
-                        if (Number.isFinite(freq)) {
-                            let noteTime = isArpeggio ? time + timeOffset : time;
-                            try { 
-                                // Usamos una nota más suave y una duración que permita solapamiento (legato) si es necesario
-                                mainSynth.triggerAttackRelease(freq, duration, noteTime); 
-                            } catch (err) { 
-                                console.warn("Synth Drop on valid freq:", err); 
-                            }
-                            Tone.Draw.schedule(() => {
-                                highlightKey(voice.val, voice.id);
-                                setTimeout(() => clearKey(voice.val, voice.id), Tone.Time("4n").toMilliseconds());
-                            }, noteTime);
-                            if (isArpeggio) timeOffset += arpeggioDelay;
-                        }
-                    }
-                });
-
-                Tone.Draw.schedule(() => {
-                    const highlightColor = isDark ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.1)';
-                    try {
-                        Plotly.relayout('chart', { shapes: [{ type: 'rect', xref: 'x', yref: 'paper', x0: currentStepData - 0.4, x1: currentStepData + 0.4, y0: 0, y1: 1, fillcolor: highlightColor, line: { width: 0 }, layer: 'below' }] }); 
-                    } catch(e) {}
-                }, time);
-                
-                step++;
-            }, "2n"); 
-            
-            Tone.Transport.start();
-        }
-
-        function stopSequence() {
-            isPlaying = false;
-            document.getElementById("btnPlay").classList.remove('playing-btn');
-            document.getElementById("btnPlay").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Escuchar Progresión</span>`;
-            
-            Tone.Transport.stop(); 
-            Tone.Transport.cancel(0); 
-            Tone.Transport.position = 0; 
-            
-            if (loopEvent !== null) { Tone.Transport.clear(loopEvent); loopEvent = null; }
-            if (mainSynth) { try { mainSynth.releaseAll(); } catch(e){} }
-            try { Plotly.relayout('chart', { shapes: [] }); } catch (e) {}
-            
-            document.querySelectorAll('.key-active-v0, .key-active-v1, .key-active-v2, .key-active-v3').forEach(el => {
-                el.className = el.className.replace(/key-active-v[0-3]/g, '').trim();
-            });
-        }
-
-        function exportarGrafico() {
-            Plotly.downloadImage('chart', { format: 'png', width: 1200, height: 800, filename: 'Progresion_Omnibus' });
-        }
-
-        function exportarMIDI() {
-            if (!datosActuales) return;
-            if (!window.MidiWriter || !window.MidiWriter.Track) {
-                alert("El motor MIDI aún se está cargando o hubo un error de red. Intenta en un segundo.");
-                return;
-            }
-            try {
-                const track = new window.MidiWriter.Track();
-                track.setTempo(parseInt(document.getElementById('tempoSlider').value));
-                
-                for (let i = 0; i < datosActuales.pasos; i++) {
-                    let notes = [];
-                    [datosActuales.v1[i], datosActuales.v2[i], datosActuales.v3[i], datosActuales.v4[i]].forEach((midi, index) => {
-                        if (voiceVisible[index] && midi !== undefined && !isNaN(midi)) {
-                            notes.push(midi);
-                        }
-                    });
-                    
-                    if (notes.length > 0) {
-                        let event = new window.MidiWriter.NoteEvent({
-                            pitch: notes,
-                            duration: '2', 
-                        });
-                        track.addEvent(event);
-                    }
-                }
-                
-                const write = new window.MidiWriter.Writer([track]); 
-                const dataUri = write.dataUri();
-                
-                const link = document.createElement('a');
-                link.href = dataUri;
-                link.download = 'Progresion_Omnibus.mid';
-                document.body.appendChild(link);
-                link.click();
-                try { document.body.removeChild(link); } catch(e){}
-            } catch (err) {
-                console.error("Error exporting MIDI:", err);
-                alert("No se pudo generar el archivo MIDI.");
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            renderPiano();
-            actualizarSimulador();
-            
-            // RESIZE OBSERVER: Detecta cambios de tamaño del contenedor (iframe) en vivo
-            const chartDiv = document.getElementById('chart');
-            if (window.ResizeObserver && chartDiv) {
-                const observer = new ResizeObserver(() => {
-                    try {
-                        Plotly.Plots.resize(chartDiv);
-                    } catch(e) {}
-                });
-                observer.observe(chartDiv);
-            }
-            
-            let resizeTimer;
-            window.addEventListener('resize', () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => {
-                    if(!isPlaying) {
-                        renderPiano();
-                        actualizarSimulador();
-                    }
-                }, 200);
-            });
-        });
-    </script>
+    <!-- Módulos de la aplicación -->
+    <script src="js/models.js"></script>
+    <script src="js/piano.js"></script>
+    <script src="js/chart.js"></script>
+    <script src="js/score.js"></script>
+    <script src="js/clock.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>
